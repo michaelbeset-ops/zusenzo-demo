@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Reserveringswidget — Lunchcafé Zus &amp; Zo (demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Work+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --cream: #faf5ec;
+    --cream-2: #f3ecdd;
+    --linen: #e8dfcb;
+    --paper: #ffffff;
+    --ink: #2a2118;
+    --ink-soft: #5b4f42;
+    --ink-muted: #8a7d6c;
+    --burgundy: #7a3e4d;
+    --burgundy-deep: #5e2a39;
+    --caramel: #b8895a;
+    --caramel-soft: #d6b58a;
+    --rule: #d9cfb8;
+    --green: #6f7a4a;
+    --shadow-sm: 0 1px 2px rgba(40,28,15,.06), 0 2px 8px rgba(40,28,15,.04);
+    --shadow-md: 0 4px 14px rgba(40,28,15,.08), 0 12px 32px rgba(40,28,15,.08);
+    --shadow-lg: 0 12px 40px rgba(40,28,15,.18), 0 30px 80px rgba(40,28,15,.16);
+    --r-sm: 6px;
+    --r-md: 10px;
+    --r-lg: 16px;
+    --r-xl: 24px;
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0; min-height:100%}
+  body{
+    font-family: 'Work Sans', system-ui, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(ellipse at top left, rgba(184,137,90,.12), transparent 50%),
+      radial-gradient(ellipse at bottom right, rgba(122,62,77,.08), transparent 55%),
+      var(--cream);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.55;
+    min-height: 100vh;
+  }
+  h1,h2,h3,h4{font-family:'Cormorant Garamond', 'Times New Roman', serif; font-weight:600; letter-spacing:.005em; line-height:1.1; margin:0}
+  p{margin:0}
+  button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit}
+
+  /* Page layout */
+  .page{
+    min-height: 100vh;
+    display:grid;
+    grid-template-columns: 1fr;
+    align-items:center;
+    padding: 48px 24px;
+  }
+  .stage{
+    width:100%; max-width: 1100px; margin: 0 auto;
+    display:grid; grid-template-columns: 1fr 1fr; gap: 64px;
+    align-items:center;
+  }
+  @media (max-width: 920px){
+    .stage{ grid-template-columns: 1fr; gap: 32px; }
+  }
+
+  /* Left — context for the client */
+  .intro .eyebrow{
+    display:inline-flex; align-items:center; gap:10px;
+    font-size: 11px; letter-spacing:.28em; text-transform:uppercase;
+    color: var(--burgundy);
+    margin-bottom:16px;
+  }
+  .intro .eyebrow::before{content:""; width:32px; height:1px; background:var(--burgundy)}
+  .intro h1{
+    font-size: clamp(40px, 5.2vw, 64px);
+    line-height: .95;
+    letter-spacing: -.01em;
+    margin-bottom: 20px;
+  }
+  .intro h1 em{font-style:italic; color: var(--burgundy); font-weight:500}
+  .intro p.lead{
+    font-size: 17px; color: var(--ink-soft);
+    max-width: 480px; margin-bottom: 24px;
+  }
+
+  .features{
+    margin-top: 28px;
+    display:flex; flex-direction:column; gap: 14px;
+    max-width: 460px;
+  }
+  .feature{
+    display:flex; gap: 14px; align-items:flex-start;
+    padding: 14px 16px;
+    background: var(--paper);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-sm);
+  }
+  .feature .ic{
+    width:34px; height:34px; border-radius:8px;
+    background: var(--burgundy); color: var(--cream);
+    display:grid; place-items:center; flex-shrink:0;
+  }
+  .feature b{display:block; font-size:14px; color:var(--ink); margin-bottom:2px}
+  .feature span{font-size:13px; color:var(--ink-soft)}
+
+  .note{
+    margin-top: 28px;
+    font-size: 12px; color: var(--ink-muted);
+    max-width: 440px;
+    border-left: 2px solid var(--rule);
+    padding-left: 14px;
+  }
+
+  .reopen-btn{
+    margin-top: 28px;
+    display:inline-flex; align-items:center; gap:8px;
+    padding: 12px 22px; border-radius: var(--r-md);
+    background: var(--burgundy); color: var(--cream);
+    font-size:14px; font-weight:600;
+    box-shadow: var(--shadow-sm);
+    transition: transform .15s, background .2s, box-shadow .2s;
+  }
+  .reopen-btn:hover{ background: var(--burgundy-deep); transform: translateY(-1px); box-shadow: var(--shadow-md) }
+
+  /* Right — the embedded widget */
+  .widget-wrap{
+    position: relative;
+    width:100%;
+    display:flex; justify-content:center;
+  }
+  .widget-shell{
+    width: 100%;
+    max-width: 480px;
+    background: var(--paper);
+    border-radius: var(--r-xl);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    display:flex; flex-direction:column;
+    /* Make sure the embedded widget has a sensible height */
+    min-height: 640px;
+  }
+
+  .widget-shell .modal-head{
+    padding: 22px 26px 14px;
+    border-bottom: 1px solid var(--rule);
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+  }
+  .widget-shell .title{display:flex; align-items:center; gap:12px}
+  .widget-shell .mark{
+    width:36px; height:36px; border-radius:50%;
+    background:var(--burgundy); color:var(--cream);
+    display:grid; place-items:center;
+    font-family:'Cormorant Garamond', serif; font-style:italic; font-size:18px;
+  }
+  .widget-shell h3{font-size:19px; line-height:1; margin-bottom:4px}
+  .widget-shell .sub{font-size:12px; color:var(--ink-muted); letter-spacing:.04em}
+  .widget-shell .restart{
+    width:34px; height:34px; border-radius:50%;
+    display:grid; place-items:center;
+    color:var(--ink-soft);
+    transition:background .15s, color .15s;
+  }
+  .widget-shell .restart:hover{background:var(--linen); color:var(--ink)}
+
+  .modal-progress{ padding: 0 26px; margin-top: 16px }
+  .progress-bar{ height:4px; background:var(--linen); border-radius:2px; overflow:hidden }
+  .progress-fill{
+    height:100%; background:var(--burgundy);
+    transition: width .35s cubic-bezier(.2,.8,.2,1);
+    border-radius:2px;
+  }
+  .progress-steps{
+    display:flex; justify-content:space-between;
+    margin-top:10px;
+    font-size:11px; letter-spacing:.04em;
+    color:var(--ink-muted);
+  }
+  .progress-steps .step{flex:1; text-align:center; transition:color .2s}
+  .progress-steps .step.active{color:var(--burgundy); font-weight:600}
+  .progress-steps .step.done{color:var(--ink-soft)}
+
+  .modal-body{
+    padding: 28px 26px 24px;
+    overflow-y:auto;
+    flex:1;
+    position:relative;
+  }
+  .step-pane{ animation: slideIn .35s cubic-bezier(.2,.8,.2,1); }
+  @keyframes slideIn{
+    from{opacity:0; transform:translateX(20px)}
+    to{opacity:1; transform:translateX(0)}
+  }
+
+  .step-title{
+    font-size: 24px; line-height:1.1; margin-bottom:8px;
+    font-family:'Cormorant Garamond', serif; font-weight:600;
+  }
+  .step-sub{font-size:14px; color:var(--ink-soft); margin-bottom:22px}
+
+  /* Step 1 */
+  .persons{ display:grid; grid-template-columns: repeat(4, 1fr); gap:10px }
+  .person-pill{
+    aspect-ratio: 1/1;
+    border:1.5px solid var(--rule); border-radius: var(--r-md);
+    background:var(--paper);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    transition: all .15s;
+    font-family:'Cormorant Garamond', serif;
+    font-size:28px; font-weight:600; color:var(--ink);
+  }
+  .person-pill .lbl{font-family:'Work Sans'; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-muted); margin-top:2px; font-weight:500}
+  .person-pill:hover{border-color:var(--caramel); transform:translateY(-2px)}
+  .person-pill.active{
+    border-color: var(--burgundy); background:var(--burgundy); color:var(--cream);
+    box-shadow: 0 6px 16px rgba(122,62,77,.25);
+  }
+  .person-pill.active .lbl{color:rgba(250,245,236,.7)}
+  .person-pill.large{grid-column: span 4; aspect-ratio: auto; padding: 14px; flex-direction:row; gap:8px; font-size:14px; font-family:'Work Sans'; font-weight:500}
+  .person-pill.large .lbl{margin-top:0; font-size:11px}
+
+  /* Step 2 */
+  .cal-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:16px }
+  .cal-head .month{font-family:'Cormorant Garamond', serif; font-size:22px; font-weight:600; text-transform:capitalize}
+  .cal-nav{display:flex; gap:6px}
+  .cal-nav button{
+    width:34px; height:34px; border-radius:8px;
+    background:var(--cream-2); color:var(--ink); display:grid; place-items:center;
+    transition:background .15s;
+  }
+  .cal-nav button:hover:not(:disabled){background:var(--linen)}
+  .cal-nav button:disabled{opacity:.35; cursor:not-allowed}
+  .cal-grid{ display:grid; grid-template-columns: repeat(7, 1fr); gap:4px }
+  .cal-dow{
+    text-align:center; font-size:10px; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--ink-muted); padding:6px 0; font-weight:600;
+  }
+  .cal-day{
+    aspect-ratio: 1/1; border-radius: 8px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:14px; font-weight:500; color:var(--ink); background:transparent;
+    transition: all .12s; position:relative;
+  }
+  .cal-day:hover:not(:disabled):not(.empty){background:var(--cream-2)}
+  .cal-day:disabled, .cal-day.empty{color:var(--ink-muted); cursor:not-allowed; opacity:.35}
+  .cal-day.empty{background:transparent}
+  .cal-day.today{border:1.5px solid var(--caramel); color:var(--burgundy); font-weight:600}
+  .cal-day.selected{ background:var(--burgundy); color:var(--cream); box-shadow: 0 4px 12px rgba(122,62,77,.3); }
+  .cal-day.selected:hover{background:var(--burgundy)}
+  .cal-day.full::after{
+    content:""; position:absolute; bottom:5px; left:50%; transform:translateX(-50%);
+    width:4px; height:4px; border-radius:50%; background:#c0392b;
+  }
+  .cal-day.full{opacity:.45; cursor:not-allowed}
+  .cal-legend{display:flex; gap:18px; margin-top:16px; font-size:12px; color:var(--ink-muted); flex-wrap:wrap}
+  .cal-legend .dot{width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:6px; vertical-align:middle}
+
+  /* Step 3 */
+  .slot-summary{
+    background:var(--cream-2); border-radius: var(--r-md);
+    padding: 12px 14px;
+    display:flex; gap:14px; align-items:center;
+    margin-bottom:22px; font-size:13px;
+  }
+  .slot-summary .icon{
+    width:32px; height:32px; border-radius:8px; background:var(--burgundy); color:var(--cream);
+    display:grid; place-items:center; flex-shrink:0;
+  }
+  .slot-summary b{display:block; color:var(--ink); font-size:14px}
+  .slot-summary span{color:var(--ink-soft)}
+  .slot-section{margin-bottom: 22px}
+  .slot-section h4{
+    font-family:'Work Sans'; font-size:11px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--ink-muted); font-weight:600; margin-bottom:10px;
+  }
+  .slots{ display:grid; grid-template-columns: repeat(4, 1fr); gap:8px }
+  .slot{
+    padding: 12px 8px;
+    border:1.5px solid var(--rule);
+    border-radius: 8px;
+    background:var(--paper);
+    font-size:14px; font-weight:600; font-variant-numeric: tabular-nums;
+    color:var(--ink); transition: all .12s;
+  }
+  .slot:hover:not(:disabled){border-color:var(--caramel); transform:translateY(-1px)}
+  .slot.active{background:var(--burgundy); color:var(--cream); border-color:var(--burgundy); box-shadow:0 4px 12px rgba(122,62,77,.25)}
+  .slot:disabled{ opacity:.4; cursor:not-allowed; background: var(--cream-2); color: var(--ink-muted); text-decoration: line-through; }
+
+  /* Step 4 */
+  .form-grid{display:flex; flex-direction:column; gap:14px}
+  .field label{
+    display:block; font-size:12px; font-weight:600; letter-spacing:.04em;
+    color:var(--ink); margin-bottom:6px;
+  }
+  .field input, .field textarea{
+    width:100%; padding:11px 14px;
+    background:var(--paper); border:1.5px solid var(--rule); border-radius: 8px;
+    font:inherit; color:var(--ink);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .field input:focus, .field textarea:focus{
+    outline:none; border-color:var(--burgundy);
+    box-shadow: 0 0 0 3px rgba(122,62,77,.12);
+  }
+  .field textarea{min-height:72px; resize:vertical; font-family:inherit}
+  .field .err{color:#b03a3a; font-size:12px; margin-top:6px}
+  .field input.invalid, .field textarea.invalid{border-color:#b03a3a}
+  .form-row{display:grid; grid-template-columns: 1fr 1fr; gap:12px}
+  @media (max-width:480px){.form-row{grid-template-columns:1fr}}
+
+  .checkbox{display:flex; gap:10px; align-items:flex-start; font-size:13px; color:var(--ink-soft); cursor:pointer}
+  .checkbox input{width:16px; height:16px; margin-top:2px; accent-color:var(--burgundy)}
+
+  /* Step 5 */
+  .confirm-card{ text-align:center; padding: 8px 0 4px }
+  .check-circle{
+    width:68px; height:68px; border-radius:50%;
+    background:var(--green); color:var(--cream);
+    display:grid; place-items:center; margin:0 auto 18px;
+    box-shadow: 0 8px 24px rgba(111,122,74,.3);
+    animation: pop .4s cubic-bezier(.2,.8,.4,1.5);
+  }
+  @keyframes pop{0%{transform:scale(.4); opacity:0} 100%{transform:scale(1); opacity:1}}
+  .confirm-title{font-size:28px; line-height:1.1; margin-bottom:8px; font-family:'Cormorant Garamond', serif; font-weight:600}
+  .confirm-sub{font-size:14px; color:var(--ink-soft); margin-bottom:24px}
+  .summary{
+    background:var(--cream-2); border-radius: var(--r-md);
+    padding:18px 20px; text-align:left; margin-bottom:20px;
+  }
+  .summary-row{
+    display:flex; justify-content:space-between; align-items:flex-start; gap:12px;
+    padding:9px 0; border-bottom:1px dashed var(--rule);
+    font-size:14px;
+  }
+  .summary-row:last-child{border-bottom:none}
+  .summary-row .key{color:var(--ink-muted); font-size:12px; letter-spacing:.04em; text-transform:uppercase; font-weight:600; flex-shrink:0; min-width:100px}
+  .summary-row .val{color:var(--ink); font-weight:500; text-align:right}
+  .conf-code{
+    font-family:'Work Sans'; font-size:13px;
+    background:var(--paper); padding: 10px 14px; border-radius:8px;
+    border:1px dashed var(--rule); color:var(--ink-soft);
+    margin-bottom:20px;
+  }
+  .conf-code b{color:var(--burgundy); font-weight:700; letter-spacing:.08em; font-variant-numeric:tabular-nums}
+
+  /* Footer of widget */
+  .modal-foot{
+    padding: 14px 26px 22px;
+    display:flex; justify-content:space-between; align-items:center; gap:12px;
+    border-top: 1px solid var(--rule);
+    background: var(--cream);
+  }
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:11px 18px; border-radius: var(--r-md);
+    font-weight:600; font-size:14px;
+    transition: transform .15s, box-shadow .2s, background .2s;
+  }
+  .btn-primary{ background: var(--burgundy); color: var(--cream); }
+  .btn-primary:hover:not(:disabled){background: var(--burgundy-deep)}
+  .btn-primary:disabled{background:var(--ink-muted); cursor:not-allowed; opacity:.5}
+  .btn-ghost{ background: transparent; border:none; color:var(--ink-soft); padding:11px 12px; font-weight:500 }
+  .btn-ghost:hover:not(:disabled){color:var(--ink); background:var(--linen)}
+  .btn-ghost:disabled{visibility:hidden}
+
+  /* Tag at top corner */
+  .demo-tag{
+    position: absolute;
+    top: -14px; right: 16px;
+    background: var(--ink); color: var(--cream);
+    font-size: 10px; letter-spacing:.2em; text-transform:uppercase;
+    padding: 6px 12px; border-radius: 999px;
+    box-shadow: var(--shadow-sm);
+    font-weight: 600;
+  }
+
+  /* Tiny header strip */
+  .topnote{
+    position: fixed; top: 0; left: 0; right: 0;
+    background: var(--ink); color: var(--cream);
+    font-size: 12px; letter-spacing:.04em;
+    padding: 9px 16px;
+    text-align:center;
+    z-index: 100;
+  }
+  .topnote a{color: var(--caramel-soft); text-decoration:underline; text-underline-offset: 2px}
+  .topnote a:hover{color: var(--cream)}
+  .page{ padding-top: 80px }
+
+  @media (max-width: 920px){
+    .widget-shell{ max-width: 100%; min-height: 600px }
+    .topnote{font-size: 11px}
+  }
+</style>
+</head>
+<body>
+
+<div class="topnote">
+  Demo · Reserveringswidget voor Lunchcafé Zus &amp; Zo · <a href="Lunchcafe Demo.html">bekijk in context op de hele site →</a>
+</div>
+
+<div class="page">
+  <div class="stage">
+
+    <div class="intro">
+      <div class="eyebrow">Voorstel · reserveringssysteem</div>
+      <h1>Reserveer<br/>online, in <em>5 stappen</em>.</h1>
+      <p class="lead">Zo zou online reserveren bij Zus &amp; Zo eruit kunnen zien — een eigen widget in jullie huisstijl, ingebouwd op de bestaande site. Probeer hem rechts gerust uit.</p>
+
+      <div class="features">
+        <div class="feature">
+          <div class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+          <div>
+            <b>Tot 3 maanden vooruit</b>
+            <span>Inclusief gesloten dagen en volgeboekte momenten in beeld.</span>
+          </div>
+        </div>
+        <div class="feature">
+          <div class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div>
+            <b>Realtime tijdslots</b>
+            <span>Lunchblok &amp; vrijdagavond diner, met "vol"-markering.</span>
+          </div>
+        </div>
+        <div class="feature">
+          <div class="ic">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </div>
+          <div>
+            <b>Direct bevestigd</b>
+            <span>Reserveringscode in beeld + bevestigingsmail naar de gast.</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="reopen-btn" onclick="window.restartReserve && window.restartReserve()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        Opnieuw beginnen
+      </button>
+
+      <p class="note">Dit is een interactieve mock-up — er worden geen echte reserveringen gemaakt en er gaat geen mail uit. Beschikbaarheid en tijden zijn voorbeelddata.</p>
+    </div>
+
+    <div class="widget-wrap">
+      <span class="demo-tag">Live demo</span>
+      <div id="widget-root" class="widget-shell"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- React + Babel -->
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo } = React;
+
+const MONTHS_NL = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+const DOW_NL = ['ma','di','wo','do','vr','za','zo'];
+const DAY_NAMES_NL = ['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'];
+
+function fmtDateLong(d){
+  if(!d) return '';
+  const dow = DAY_NAMES_NL[(d.getDay() + 6) % 7];
+  return `${dow} ${d.getDate()} ${MONTHS_NL[d.getMonth()]}`;
+}
+function sameDay(a,b){ return a && b && a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate() }
+function addMonths(d, n){ const x = new Date(d); x.setMonth(x.getMonth()+n); x.setDate(1); return x }
+
+function isClosed(d){ return d.getDay() === 1 }
+function dayCapacity(d){
+  const seed = d.getDate() * 7 + d.getMonth() * 31 + d.getFullYear();
+  return (seed * 9301 + 49297) % 233280;
+}
+function dayIsFull(d){ if(isClosed(d)) return true; return dayCapacity(d) % 17 === 0 }
+function slotsForDay(d, persons){
+  const baseTimes = [];
+  const lunchHrs = (d.getDay() === 0) ? [10,11,12,13,14,15] : [9,10,11,12,13,14,15,16];
+  lunchHrs.forEach(h => baseTimes.push(`${String(h).padStart(2,'0')}:00`, `${String(h).padStart(2,'0')}:30`));
+  if(d.getDay() === 5){
+    [17,18,19,20,21].forEach(h => baseTimes.push(`${String(h).padStart(2,'0')}:00`, `${String(h).padStart(2,'0')}:30`));
+  }
+  const seed = dayCapacity(d) + persons*113;
+  return baseTimes.map((t, i) => {
+    const hash = (seed + i*53 + t.charCodeAt(0)*7) % 100;
+    const full = hash < 22 || (persons >= 6 && hash < 42);
+    return { time: t, full };
+  });
+}
+function groupSlots(slots){
+  const lunch = slots.filter(s => parseInt(s.time) < 16);
+  const dinner = slots.filter(s => parseInt(s.time) >= 16);
+  return { lunch, dinner };
+}
+function genCode(){
+  return 'ZZ-' + Math.random().toString(36).slice(2,6).toUpperCase() + '-' + Math.random().toString(36).slice(2,6).toUpperCase();
+}
+
+const STEPS = [
+  { key:'persons',  label:'Gasten' },
+  { key:'date',     label:'Datum' },
+  { key:'time',     label:'Tijd' },
+  { key:'details',  label:'Gegevens' },
+  { key:'confirm',  label:'Bevestigd' },
+];
+
+function StepPersons({ value, onChange }){
+  return (
+    <div className="step-pane">
+      <div className="step-title">Met hoeveel kom je eten?</div>
+      <div className="step-sub">Voor groepen vanaf 9 personen vragen we je even contact op te nemen.</div>
+      <div className="persons">
+        {[1,2,3,4,5,6,7,8].map(n => (
+          <button key={n}
+            className={"person-pill " + (value===n ? 'active' : '')}
+            onClick={() => onChange(n)}>
+            {n}
+            <span className="lbl">{n===1 ? 'gast' : 'gasten'}</span>
+          </button>
+        ))}
+        <button className={"person-pill large " + (value===9 ? 'active' : '')} onClick={() => onChange(9)}>
+          9+ <span className="lbl">grotere groep · we nemen contact op</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function StepDate({ value, onChange, persons }){
+  const today = useMemo(() => { const d = new Date(); d.setHours(0,0,0,0); return d }, []);
+  const maxDate = useMemo(() => { const d = new Date(today); d.setMonth(d.getMonth()+3); return d }, [today]);
+  const [view, setView] = useState(() => { const d = new Date(today); d.setDate(1); return d });
+
+  const monthLabel = `${MONTHS_NL[view.getMonth()]} ${view.getFullYear()}`;
+  const firstDow = (new Date(view.getFullYear(), view.getMonth(), 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(view.getFullYear(), view.getMonth()+1, 0).getDate();
+  const cells = [];
+  for(let i=0;i<firstDow;i++) cells.push(null);
+  for(let d=1; d<=daysInMonth; d++) cells.push(new Date(view.getFullYear(), view.getMonth(), d));
+
+  const canPrev = view.getMonth() > today.getMonth() || view.getFullYear() > today.getFullYear();
+  const canNext = view.getFullYear() < maxDate.getFullYear() || (view.getFullYear() === maxDate.getFullYear() && view.getMonth() < maxDate.getMonth());
+
+  return (
+    <div className="step-pane">
+      <div className="step-title">Wanneer kom je langs?</div>
+      <div className="step-sub">Voor {persons} {persons===1?'gast':'gasten'} · reserveer tot 3 maanden vooruit.</div>
+
+      <div className="cal-head">
+        <div className="month">{monthLabel}</div>
+        <div className="cal-nav">
+          <button onClick={() => setView(addMonths(view,-1))} disabled={!canPrev} aria-label="Vorige maand">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button onClick={() => setView(addMonths(view,1))} disabled={!canNext} aria-label="Volgende maand">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div className="cal-grid">
+        {DOW_NL.map(d => <div key={d} className="cal-dow">{d}</div>)}
+        {cells.map((d, i) => {
+          if(!d) return <div key={i} className="cal-day empty"></div>;
+          const past = d < today;
+          const tooFar = d > maxDate;
+          const closed = isClosed(d);
+          const full = dayIsFull(d);
+          const disabled = past || tooFar || closed || full;
+          const isToday = sameDay(d, today);
+          const selected = sameDay(d, value);
+          const cls = ['cal-day'];
+          if(isToday && !selected) cls.push('today');
+          if(selected) cls.push('selected');
+          if(full && !past && !tooFar && !closed) cls.push('full');
+          return (
+            <button key={i}
+              className={cls.join(' ')}
+              disabled={disabled}
+              onClick={() => onChange(d)}
+              title={closed ? 'Gesloten' : full ? 'Volgeboekt' : ''}>
+              {d.getDate()}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="cal-legend">
+        <span><span className="dot" style={{background:'var(--burgundy)'}}></span>Geselecteerd</span>
+        <span><span className="dot" style={{background:'#c0392b'}}></span>Volgeboekt</span>
+        <span style={{opacity:.6}}><span className="dot" style={{background:'var(--ink-muted)'}}></span>Gesloten / verleden</span>
+      </div>
+    </div>
+  );
+}
+
+function StepTime({ date, persons, value, onChange }){
+  const slots = useMemo(() => slotsForDay(date, persons), [date, persons]);
+  const { lunch, dinner } = groupSlots(slots);
+  return (
+    <div className="step-pane">
+      <div className="step-title">Op welk tijdstip?</div>
+      <div className="step-sub">Beschikbaarheid op basis van vrije tafels.</div>
+
+      <div className="slot-summary">
+        <div className="icon">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+        <div>
+          <b style={{textTransform:'capitalize'}}>{fmtDateLong(date)}</b>
+          <span>{persons} {persons===1?'gast':'gasten'} · klik een tijd om door te gaan</span>
+        </div>
+      </div>
+
+      <div className="slot-section">
+        <h4>Lunch &amp; middag</h4>
+        <div className="slots">
+          {lunch.map(s => (
+            <button key={s.time}
+              className={"slot " + (value===s.time ? 'active' : '')}
+              disabled={s.full}
+              onClick={() => onChange(s.time)}
+              title={s.full ? 'Volgeboekt' : ''}>
+              {s.time}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {dinner.length > 0 && (
+        <div className="slot-section">
+          <h4>Vrijdagavond diner</h4>
+          <div className="slots">
+            {dinner.map(s => (
+              <button key={s.time}
+                className={"slot " + (value===s.time ? 'active' : '')}
+                disabled={s.full}
+                onClick={() => onChange(s.time)}>
+                {s.time}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StepDetails({ form, setForm, errors }){
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  return (
+    <div className="step-pane">
+      <div className="step-title">Nog even je gegevens.</div>
+      <div className="step-sub">We gebruiken deze om je reservering te bevestigen — niet voor iets anders.</div>
+
+      <div className="form-grid">
+        <div className="form-row">
+          <div className="field">
+            <label>Voornaam</label>
+            <input type="text" value={form.firstName} onChange={set('firstName')} className={errors.firstName ? 'invalid' : ''} placeholder="Lieke" />
+            {errors.firstName && <div className="err">{errors.firstName}</div>}
+          </div>
+          <div className="field">
+            <label>Achternaam</label>
+            <input type="text" value={form.lastName} onChange={set('lastName')} className={errors.lastName ? 'invalid' : ''} placeholder="Jansen" />
+            {errors.lastName && <div className="err">{errors.lastName}</div>}
+          </div>
+        </div>
+        <div className="field">
+          <label>E-mail</label>
+          <input type="email" value={form.email} onChange={set('email')} className={errors.email ? 'invalid' : ''} placeholder="lieke@voorbeeld.nl" />
+          {errors.email && <div className="err">{errors.email}</div>}
+        </div>
+        <div className="field">
+          <label>Telefoonnummer</label>
+          <input type="tel" value={form.phone} onChange={set('phone')} className={errors.phone ? 'invalid' : ''} placeholder="06 12345678" />
+          {errors.phone && <div className="err">{errors.phone}</div>}
+        </div>
+        <div className="field">
+          <label>Opmerkingen <span style={{color:'var(--ink-muted)', fontWeight:400}}>(optioneel)</span></label>
+          <textarea value={form.notes} onChange={set('notes')} placeholder="Allergieën, kinderstoel, verjaardag, voorkeur tafelplek…"></textarea>
+        </div>
+        <label className="checkbox">
+          <input type="checkbox" checked={form.newsletter} onChange={(e) => setForm({...form, newsletter:e.target.checked})}/>
+          <span>Houd me op de hoogte van seizoenskaarten en feestdagen (max. 1× per maand).</span>
+        </label>
+      </div>
+    </div>
+  );
+}
+
+function StepConfirm({ persons, date, time, form, code }){
+  return (
+    <div className="step-pane">
+      <div className="confirm-card">
+        <div className="check-circle">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div className="confirm-title">Reservering bevestigd!</div>
+        <div className="confirm-sub">We sturen een bevestiging naar <b style={{color:'var(--ink)'}}>{form.email}</b>. Tot snel!</div>
+
+        <div className="summary">
+          <div className="summary-row"><span className="key">Datum</span><span className="val" style={{textTransform:'capitalize'}}>{fmtDateLong(date)}</span></div>
+          <div className="summary-row"><span className="key">Tijd</span><span className="val">{time}</span></div>
+          <div className="summary-row"><span className="key">Gasten</span><span className="val">{persons} {persons===1?'persoon':'personen'}</span></div>
+          <div className="summary-row"><span className="key">Naam</span><span className="val">{form.firstName} {form.lastName}</span></div>
+          <div className="summary-row"><span className="key">Telefoon</span><span className="val">{form.phone}</span></div>
+          {form.notes && <div className="summary-row"><span className="key">Opmerkingen</span><span className="val" style={{maxWidth:'60%'}}>{form.notes}</span></div>}
+        </div>
+
+        <div className="conf-code">Reserveringscode: <b>{code}</b></div>
+
+        <p style={{fontSize:13, color:'var(--ink-muted)', maxWidth:380, margin:'0 auto'}}>
+          Wijzigen of annuleren? Bel ons gerust op <b style={{color:'var(--ink)'}}>+(31)0 76 50 41134</b> — tot 2 uur voor je reservering kosteloos.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function ReserveWidget(){
+  const [step, setStep] = useState(0);
+  const [persons, setPersons] = useState(2);
+  const [date, setDate] = useState(null);
+  const [time, setTime] = useState(null);
+  const [form, setForm] = useState({ firstName:'', lastName:'', email:'', phone:'', notes:'', newsletter:false });
+  const [errors, setErrors] = useState({});
+  const [code, setCode] = useState('');
+
+  const reset = () => {
+    setStep(0); setPersons(2); setDate(null); setTime(null);
+    setForm({ firstName:'', lastName:'', email:'', phone:'', notes:'', newsletter:false });
+    setErrors({}); setCode('');
+  };
+
+  useEffect(() => { window.restartReserve = reset; }, []);
+
+  // Auto-advance after picking a time
+  useEffect(() => {
+    if(step === 2 && time){
+      const t = setTimeout(() => setStep(3), 220);
+      return () => clearTimeout(t);
+    }
+  }, [time, step]);
+
+  const validateDetails = () => {
+    const e = {};
+    if(!form.firstName.trim()) e.firstName = 'Vul je voornaam in';
+    if(!form.lastName.trim()) e.lastName = 'Vul je achternaam in';
+    if(!form.email.trim()) e.email = 'Vul je e-mail in';
+    else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = 'Geen geldig e-mailadres';
+    if(!form.phone.trim()) e.phone = 'Vul je telefoon in';
+    else if(form.phone.replace(/\D/g,'').length < 8) e.phone = 'Te kort';
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const canProceed = () => {
+    if(step === 0) return persons >= 1 && persons <= 9;
+    if(step === 1) return !!date;
+    if(step === 2) return !!time;
+    return true;
+  };
+
+  const goNext = () => {
+    if(step === 3){
+      if(!validateDetails()) return;
+      setCode(genCode()); setStep(4); return;
+    }
+    if(step < 4) setStep(step+1);
+  };
+  const goBack = () => { if(step > 0) setStep(step-1) };
+
+  const isLast = step === STEPS.length - 1;
+  const progressPct = (step / (STEPS.length - 1)) * 100;
+
+  return (
+    <>
+      <div className="modal-head">
+        <div className="title">
+          <div className="mark">Z</div>
+          <div>
+            <h3>Reserveer je tafel</h3>
+            <div className="sub">Lunchcafé Zus &amp; Zo · Dordrecht</div>
+          </div>
+        </div>
+        <button className="restart" onClick={reset} title="Opnieuw beginnen" aria-label="Opnieuw">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        </button>
+      </div>
+
+      {!isLast && (
+        <div className="modal-progress">
+          <div className="progress-bar">
+            <div className="progress-fill" style={{width: progressPct + '%'}}></div>
+          </div>
+          <div className="progress-steps">
+            {STEPS.slice(0,4).map((s,i) => (
+              <div key={s.key} className={"step " + (i===step ? 'active' : i<step ? 'done' : '')}>
+                {i+1}. {s.label}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="modal-body">
+        {step === 0 && <StepPersons value={persons} onChange={(n) => setPersons(n)} />}
+        {step === 1 && <StepDate value={date} onChange={(d) => setDate(d)} persons={persons} />}
+        {step === 2 && <StepTime date={date} persons={persons} value={time} onChange={(t) => setTime(t)} />}
+        {step === 3 && <StepDetails form={form} setForm={setForm} errors={errors} />}
+        {step === 4 && <StepConfirm persons={persons} date={date} time={time} form={form} code={code} />}
+      </div>
+
+      <div className="modal-foot">
+        {!isLast ? (
+          <>
+            <button className="btn btn-ghost" onClick={goBack} disabled={step===0}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+              Terug
+            </button>
+            <button className="btn btn-primary" onClick={goNext} disabled={!canProceed()}>
+              {step === 3 ? 'Bevestig reservering' : 'Volgende'}
+              {step !== 3 && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><polyline points="9 18 15 12 9 6"/></svg>}
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="btn btn-ghost" onClick={reset}>Nieuwe reservering</button>
+            <span style={{fontSize:12, color:'var(--ink-muted)'}}>Demo · klant kan flow opnieuw doorlopen</span>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('widget-root')).render(<ReserveWidget />);
+</script>
+
+</body>
+</html>
